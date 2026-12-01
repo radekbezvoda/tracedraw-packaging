@@ -1,7 +1,7 @@
 # Unofficial TraceDraw packages
 
 Reproducible local packaging for [TraceDraw](https://github.com/tracedraw/tracedraw),
-currently targeting upstream version **0.54.0**.
+currently targeting upstream version **0.55.0**.
 
 TraceDraw is primarily authored by **Ighor Toth**. This is an unofficial
 downstream packaging project. It downloads the exact upstream release archives,
@@ -23,8 +23,8 @@ architecture as `x86_64` in the Flatpak filename.
 
 | Artifact | Architecture | SHA-256 |
 | --- | --- | --- |
-| `tracedraw-0.54.0-x86_64-workdirs.flatpak` | x86_64 (AMD64) | `a73a8f1f0748fcff013a73e9b3947c25aeec2aa8b068eaff4b1f56080e21207d` |
-| `tracedraw_0.54.0_amd64.snap` | x86_64 (AMD64) | `45e85764296433cf678b26fd13dc8af85c5ef2e9548fa0c38d4a82216dc384c1` |
+| `tracedraw-0.55.0-x86_64-workdirs.flatpak` | x86_64 (AMD64) | `1e3952fa06a932ba007a3669d9f90dcf9b1221d42c859bfa6b6988c553ad63f1` |
+| `tracedraw_0.55.0_amd64.snap` | x86_64 (AMD64) | `5463cb075d614301820159dd666c0db3b200b49130e96efbefc84b63d4380f8f` |
 
 Verify locally with:
 
@@ -55,13 +55,13 @@ flatpak run io.github.igtoth.tracedraw
 ```sh
 cd flatpak
 flatpak-builder --repo=repo --force-clean build-dir io.github.igtoth.tracedraw.yml
-flatpak build-bundle repo ../releases/tracedraw-0.54.0-x86_64-workdirs.flatpak io.github.igtoth.tracedraw master
+flatpak build-bundle repo ../releases/tracedraw-0.55.0-x86_64-workdirs.flatpak io.github.igtoth.tracedraw master
 ```
 
 Test a bundle by reinstalling it:
 
 ```sh
-flatpak install --user --reinstall ../releases/tracedraw-0.54.0-x86_64-workdirs.flatpak
+flatpak install --user --reinstall ../releases/tracedraw-0.55.0-x86_64-workdirs.flatpak
 ```
 
 ## Snap
@@ -83,7 +83,7 @@ environment rather than with `--destructive-mode`:
 ```sh
 cd snap
 snapcraft pack --use-lxd
-sudo snap install --dangerous ../releases/tracedraw_0.54.0_amd64.snap
+sudo snap install --dangerous ../releases/tracedraw_0.55.0_amd64.snap
 snap run tracedraw
 snap run tracedraw.cli
 ```
