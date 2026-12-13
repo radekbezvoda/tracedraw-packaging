@@ -85,8 +85,14 @@ jobs:
           flatpak build-bundle repo "../releases/tracedraw-${version}-x86_64-workdirs.flatpak" io.github.igtoth.tracedraw master
           test -s "../releases/tracedraw-${version}-x86_64-workdirs.flatpak"
 
-      - name: Install Snapcraft
-        run: sudo snap install snapcraft --classic
+      - name: Install Snapcraft and configure LXD
+        run: |
+          sudo snap install snapcraft --classic
+          if ! snap list lxd >/dev/null 2>&1; then
+            sudo snap install lxd --channel=6/stable
+          fi
+          sudo lxd init --auto
+          sudo usermod --append --groups lxd "$USER"
 
       - name: Build Snap
         run: |
@@ -94,7 +100,7 @@ jobs:
           version='${{ needs.prepare.outputs.version }}'
           cd snap
           env -u PYTHONPATH -u PYTHONHOME -u VIRTUAL_ENV -u CONDA_PREFIX snapcraft clean
-          env -u PYTHONPATH -u PYTHONHOME -u VIRTUAL_ENV -u CONDA_PREFIX snapcraft pack --use-lxd
+          sg lxd -c 'env -u PYTHONPATH -u PYTHONHOME -u VIRTUAL_ENV -u CONDA_PREFIX snapcraft pack --use-lxd'
           snap_file=$(find . -maxdepth 2 -type f -name "tracedraw_${version}_amd64.snap" -print -quit)
           test -n "$snap_file"
           mv "$snap_file" "../releases/tracedraw_${version}_amd64.snap"
