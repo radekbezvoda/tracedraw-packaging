@@ -93,6 +93,10 @@ jobs:
           fi
           sudo lxd init --auto
           sudo usermod --append --groups lxd "$USER"
+          # Docker's FORWARD policy on GitHub runners can block LXD egress.
+          sudo iptables -I DOCKER-USER -i lxdbr0 -j ACCEPT || sudo iptables -I FORWARD -i lxdbr0 -j ACCEPT
+          sudo iptables -I DOCKER-USER -o lxdbr0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT || true
+          sudo iptables -I FORWARD -o lxdbr0 -j ACCEPT
 
       - name: Build Snap
         run: |
