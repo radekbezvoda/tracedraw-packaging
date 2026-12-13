@@ -1,0 +1,140 @@
+name: Package and publish TraceDraw
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_current:
+        description: 'Build and publish the currently tracked version even if upstream has not changed'
+        required: false
+        default: true
+        type: boolean
+  schedule:
+    - cron: '17 4 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tracedraw-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.metadata.outputs.version }}
+      changed: ${{ steps.metadata.outputs.changed }}
+      upstream_url: ${{ steps.metadata.outputs.upstream_url }}
+    steps:
+      - name: Check out packaging repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Update metadata from upstream
+        id: metadata
+        run: |
+          set -eu
+          output=$(python3 scripts/update-upstream.py)
+          printf '%s\n' "$output"
+          version=$(printf '%s\n' "$output" | sed -n 's/^UPDATED=//p; s/^UP_TO_DATE=//p' | tail -1)
+          upstream_url=$(printf '%s\n' "$output" | sed -n 's/^UPSTREAM_URL=//p')
+          changed=false
+          if [ -n "$(git status --short)" ]; then changed=true; fi
+          {
+            printf 'version=%s\n' "$version"
+            printf 'changed=%s\n' "$changed"
+            printf 'upstream_url=%s\n' "$upstream_url"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Commit updated packaging metadata
+        if: steps.metadata.outputs.changed == 'true'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add flatpak snap README.md
+          git commit -m "Package TraceDraw ${{ steps.metadata.outputs.version }}"
+          git push origin HEAD:main
+
+  build-and-release:
+    needs: prepare
+    if: needs.prepare.outputs.changed == 'true' || (github.event_name == 'workflow_dispatch' && inputs.publish_current == true)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out updated metadata
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Install Flatpak tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y appstream flatpak flatpak-builder
+          flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --noninteractive flathub org.freedesktop.Sdk//26.08 org.freedesktop.Platform//26.08
+
+      - name: Build Flatpak
+        run: |
+          set -eux
+          version='${{ needs.prepare.outputs.version }}'
+          cd flatpak
+          flatpak-builder --repo=repo --force-clean build-dir io.github.igtoth.tracedraw.yml
+          flatpak build-bundle repo "../releases/tracedraw-${version}-x86_64-workdirs.flatpak" io.github.igtoth.tracedraw master
+          test -s "../releases/tracedraw-${version}-x86_64-workdirs.flatpak"
+
+      - name: Install Snapcraft
+        run: sudo snap install snapcraft --classic
+
+      - name: Build Snap
+        run: |
+          set -eux
+          version='${{ needs.prepare.outputs.version }}'
+          cd snap
+          env -u PYTHONPATH -u PYTHONHOME -u VIRTUAL_ENV -u CONDA_PREFIX snapcraft clean
+          env -u PYTHONPATH -u PYTHONHOME -u VIRTUAL_ENV -u CONDA_PREFIX snapcraft pack --use-lxd
+          snap_file=$(find . -maxdepth 2 -type f -name "tracedraw_${version}_amd64.snap" -print -quit)
+          test -n "$snap_file"
+          mv "$snap_file" "../releases/tracedraw_${version}_amd64.snap"
+
+      - name: Verify artifacts and update checksums
+        run: |
+          set -eux
+          version='${{ needs.prepare.outputs.version }}'
+          test -s "releases/tracedraw-${version}-x86_64-workdirs.flatpak"
+          test -s "releases/tracedraw_${version}_amd64.snap"
+          (cd releases && sha256sum "tracedraw-${version}-x86_64-workdirs.flatpak" "tracedraw_${version}_amd64.snap" > SHA256SUMS && sha256sum -c SHA256SUMS)
+          git diff --check
+
+      - name: Commit checksums
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add releases/SHA256SUMS
+          git commit -m "Add verified TraceDraw ${{ needs.prepare.outputs.version }} artifacts" || true
+          git push origin HEAD:main
+
+      - name: Fetch upstream release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/tracedraw/tracedraw/releases/tags/v${{ needs.prepare.outputs.version }}" --jq '.body' > upstream-notes.md
+          {
+            printf '# TraceDraw %s\n\n' '${{ needs.prepare.outputs.version }}'
+            printf 'This unofficial release packages the upstream Linux x86_64 binaries.\n\n'
+            printf 'Upstream release: %s\n\n' '${{ needs.prepare.outputs.upstream_url }}'
+            printf '## Upstream release notes\n\n'
+            cat upstream-notes.md
+          } > release-notes.md
+
+      - name: Create GitHub release and upload artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          tag='v${{ needs.prepare.outputs.version }}'
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" releases/* --clobber
+          else
+            gh release create "$tag" releases/* --title "TraceDraw ${{ needs.prepare.outputs.version }}" --notes-file release-notes.md
+          fi
