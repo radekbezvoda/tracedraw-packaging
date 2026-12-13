@@ -99,7 +99,7 @@ jobs:
           set -eux
           version='${{ needs.prepare.outputs.version }}'
           cd snap
-          env -u PYTHONPATH -u PYTHONHOME -u VIRTUAL_ENV -u CONDA_PREFIX snapcraft clean
+          sg lxd -c 'env -u PYTHONPATH -u PYTHONHOME -u VIRTUAL_ENV -u CONDA_PREFIX snapcraft clean'
           sg lxd -c 'env -u PYTHONPATH -u PYTHONHOME -u VIRTUAL_ENV -u CONDA_PREFIX snapcraft pack --use-lxd'
           snap_file=$(find . -maxdepth 2 -type f -name "tracedraw_${version}_amd64.snap" -print -quit)
           test -n "$snap_file"
