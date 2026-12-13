@@ -73,8 +73,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y appstream flatpak flatpak-builder
-          flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          flatpak install --noninteractive flathub org.freedesktop.Sdk//26.08 org.freedesktop.Platform//26.08
+          flatpak --user remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak --user install --noninteractive flathub org.freedesktop.Sdk//26.08 org.freedesktop.Platform//26.08
 
       - name: Build Flatpak
         run: |
