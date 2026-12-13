@@ -23,8 +23,8 @@ modules:
       - install -Dm644 io.github.igtoth.tracedraw.metainfo.xml /app/share/metainfo/io.github.igtoth.tracedraw.metainfo.xml
     sources:
       - type: archive
-        url: https://github.com/tracedraw/tracedraw/releases/download/v0.60.1/tracedraw-0.60.1-linux-x86_64.tar.gz
-        sha256: ba48deebab23174f0e1c2e941e3eb594eee788596acef2bb44bb25d8eeff4e2c
+        url: https://github.com/tracedraw/tracedraw/releases/download/v0.60.2/tracedraw-0.60.2-linux-x86_64.tar.gz
+        sha256: 453143a09c3b2e8dee27e69effb8ab72f7dc32d36cb76ec5b676c405e09c328d
         strip-components: 0
       - type: file
         path: io.github.igtoth.tracedraw.desktop
