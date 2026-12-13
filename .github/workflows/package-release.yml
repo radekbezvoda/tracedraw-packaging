@@ -33,6 +33,8 @@ jobs:
 
       - name: Update metadata from upstream
         id: metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
           output=$(python3 scripts/update-upstream.py)

@@ -15,7 +15,14 @@ API = "https://api.github.com/repos/tracedraw/tracedraw/releases?per_page=30"
 
 
 def get_json(url: str):
-    request = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "tracedraw-packaging"})
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "tracedraw-packaging",
+    }
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(request, timeout=30) as response:
         return json.load(response)
 
