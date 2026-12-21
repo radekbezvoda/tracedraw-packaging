@@ -1,7 +1,7 @@
 name: tracedraw
 title: TraceDraw
 base: core24
-version: '0.62.0'
+version: '0.63.0'
 summary: Vector illustration editor
 description: |
   TraceDraw is an open-source vector illustration editor for Windows, macOS,
@@ -52,7 +52,7 @@ parts:
       case "$CRAFT_ARCH_BUILD_FOR" in
         amd64)
           arch=x86_64
-          sha256=43e322d29434e3f455dcae8da6dd520c79c2b6225ae21e30024969945225ecb5
+          sha256=a27c144c84c79afef808fdaa72a143ff0f37e63948f62d870a7498f1c0dd05d2
           ;;
         *)
           echo "unsupported architecture: $CRAFT_ARCH_BUILD_FOR" >&2

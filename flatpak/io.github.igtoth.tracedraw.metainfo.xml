@@ -21,6 +21,7 @@
     <mediatype>application/x-cdr</mediatype>
   </provides>
   <releases>
+    <release version="0.63.0" date="2026-12-21"/>
     <release version="0.62.0" date="2026-12-18"/>
     <release version="0.61.1" date="2026-12-16"/>
     <release version="0.61.0" date="2026-12-15"/>
